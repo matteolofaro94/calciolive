@@ -25,6 +25,8 @@ const legheClassifica = [
   { codice: "fra.1", nome: "Ligue 1" },
 ];
 
+const schede = ["🔴 Live", "📅 Calendario", "📊 Classifiche", "📰 Notizie"];
+
 export default function App() {
   const [partite, setPartite] = useState(partiteRiserva);
   const [notizie, setNotizie] = useState(notizieRiserva);
@@ -32,6 +34,7 @@ export default function App() {
   const [aggiornato, setAggiornato] = useState(new Date());
   const [filtro, setFiltro] = useState("Tutti");
   const [legaClassifica, setLegaClassifica] = useState("Serie A");
+  const [scheda, setScheda] = useState("🔴 Live");
 
   async function prendiDati() {
     try {
@@ -181,109 +184,136 @@ export default function App() {
         <p style={{ color: "#94a3b8", marginTop: 0 }}>Dati veri, aggiornati automaticamente ogni 30 secondi</p>
       </div>
 
-      <div style={{ padding: "0 30px", display: "flex", flexWrap: "wrap", gap: "8px" }}>
-        {nomiLeghe.map((nome) => (
+      <div style={{ padding: "0 30px", display: "flex", flexWrap: "wrap", gap: "8px", borderBottom: "1px solid #1e293b" }}>
+        {schede.map((s) => (
           <button
-            key={nome}
-            onClick={() => setFiltro(nome)}
+            key={s}
+            onClick={() => setScheda(s)}
             style={{
-              padding: "8px 16px", borderRadius: "20px", border: "none", cursor: "pointer", fontWeight: "bold",
-              backgroundColor: filtro === nome ? "#34d399" : "#1e293b",
-              color: filtro === nome ? "#020617" : "white",
+              padding: "12px 18px", border: "none", cursor: "pointer", fontWeight: "bold", fontSize: "15px",
+              backgroundColor: "transparent",
+              color: scheda === s ? "#34d399" : "#94a3b8",
+              borderBottom: scheda === s ? "3px solid #34d399" : "3px solid transparent",
             }}
           >
-            {nome}
+            {s}
           </button>
         ))}
       </div>
 
-      <div style={{ padding: "20px 30px 10px 30px" }}>
-        <h2 style={{ color: "#34d399" }}>🔴 Risultati in diretta</h2>
-        {partiteLive.length === 0 && (
-          <p style={{ color: "#94a3b8" }}>Nessun risultato per questo campionato al momento.</p>
-        )}
-        {partiteLive.map((p) => (
-          <div key={p.id} style={{ backgroundColor: "#1e293b", borderRadius: "12px", padding: "16px", marginBottom: "12px" }}>
-            <div style={{ color: "#64748b", fontSize: "12px", marginBottom: "8px" }}>{p.lega}</div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: "bold", flex: 1 }}>
-                {p.logoCasa ? <img src={p.logoCasa} alt="" style={{ width: "28px", height: "28px" }} /> : null}
-                {p.casa}
-              </span>
-              <span style={{ backgroundColor: "#020617", padding: "6px 14px", borderRadius: "8px", fontWeight: "bold" }}>{p.golCasa} - {p.golOspite}</span>
-              <span style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: "bold", flex: 1, justifyContent: "flex-end" }}>
-                {p.ospite}
-                {p.logoOspite ? <img src={p.logoOspite} alt="" style={{ width: "28px", height: "28px" }} /> : null}
-              </span>
-            </div>
-            <div style={{ color: p.stato === "LIVE" ? "#f87171" : "#94a3b8", fontSize: "12px", marginTop: "8px", textAlign: "center" }}>{p.stato}</div>
-          </div>
-        ))}
-      </div>
-
-      <div style={{ padding: "10px 30px" }}>
-        <h2 style={{ color: "#34d399" }}>📅 Calendario prossime partite</h2>
-        {partiteFuture.length === 0 && (
-          <p style={{ color: "#94a3b8" }}>Nessuna partita in programma trovata al momento.</p>
-        )}
-        {partiteFuture.map((p) => (
-          <div key={p.id} style={{ backgroundColor: "#1e293b", borderRadius: "12px", padding: "16px", marginBottom: "12px" }}>
-            <div style={{ color: "#64748b", fontSize: "12px", marginBottom: "8px" }}>{p.lega} · 🕒 {p.data}</div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: "bold", flex: 1 }}>
-                {p.logoCasa ? <img src={p.logoCasa} alt="" style={{ width: "28px", height: "28px" }} /> : null}
-                {p.casa}
-              </span>
-              <span style={{ color: "#94a3b8" }}>vs</span>
-              <span style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: "bold", flex: 1, justifyContent: "flex-end" }}>
-                {p.ospite}
-                {p.logoOspite ? <img src={p.logoOspite} alt="" style={{ width: "28px", height: "28px" }} /> : null}
-              </span>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div style={{ padding: "10px 30px" }}>
-        <h2 style={{ color: "#34d399" }}>📊 Classifica</h2>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "12px" }}>
-          {legheClassifica.map((l) => (
+      {(scheda === "🔴 Live" || scheda === "📅 Calendario") && (
+        <div style={{ padding: "16px 30px 0 30px", display: "flex", flexWrap: "wrap", gap: "8px" }}>
+          {nomiLeghe.map((nome) => (
             <button
-              key={l.nome}
-              onClick={() => setLegaClassifica(l.nome)}
+              key={nome}
+              onClick={() => setFiltro(nome)}
               style={{
-                padding: "6px 12px", borderRadius: "16px", border: "none", cursor: "pointer", fontSize: "13px", fontWeight: "bold",
-                backgroundColor: legaClassifica === l.nome ? "#34d399" : "#1e293b",
-                color: legaClassifica === l.nome ? "#020617" : "white",
+                padding: "6px 14px", borderRadius: "20px", border: "none", cursor: "pointer", fontSize: "13px", fontWeight: "bold",
+                backgroundColor: filtro === nome ? "#34d399" : "#1e293b",
+                color: filtro === nome ? "#020617" : "white",
               }}
             >
-              {l.nome}
+              {nome}
             </button>
           ))}
         </div>
-        <div style={{ backgroundColor: "#1e293b", borderRadius: "12px", padding: "10px" }}>
-          {classifica.map((c) => (
-            <div key={c.pos} style={{ display: "flex", alignItems: "center", gap: "10px", padding: "8px 6px", borderBottom: "1px solid #334155" }}>
-              <span style={{ width: "24px", color: "#64748b", fontWeight: "bold" }}>{c.pos}</span>
-              {c.logo ? <img src={c.logo} alt="" style={{ width: "24px", height: "24px" }} /> : null}
-              <span style={{ flex: 1 }}>{c.squadra}</span>
-              <span style={{ fontWeight: "bold", color: "#34d399" }}>{c.punti} pt</span>
+      )}
+
+      {scheda === "🔴 Live" && (
+        <div style={{ padding: "20px 30px 40px 30px" }}>
+          <h2 style={{ color: "#34d399" }}>🔴 Risultati in diretta</h2>
+          {partiteLive.length === 0 && (
+            <p style={{ color: "#94a3b8" }}>Nessun risultato per questo campionato al momento.</p>
+          )}
+          {partiteLive.map((p) => (
+            <div key={p.id} style={{ backgroundColor: "#1e293b", borderRadius: "12px", padding: "16px", marginBottom: "12px" }}>
+              <div style={{ color: "#64748b", fontSize: "12px", marginBottom: "8px" }}>{p.lega}</div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: "bold", flex: 1 }}>
+                  {p.logoCasa ? <img src={p.logoCasa} alt="" style={{ width: "28px", height: "28px" }} /> : null}
+                  {p.casa}
+                </span>
+                <span style={{ backgroundColor: "#020617", padding: "6px 14px", borderRadius: "8px", fontWeight: "bold" }}>{p.golCasa} - {p.golOspite}</span>
+                <span style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: "bold", flex: 1, justifyContent: "flex-end" }}>
+                  {p.ospite}
+                  {p.logoOspite ? <img src={p.logoOspite} alt="" style={{ width: "28px", height: "28px" }} /> : null}
+                </span>
+              </div>
+              <div style={{ color: p.stato === "LIVE" ? "#f87171" : "#94a3b8", fontSize: "12px", marginTop: "8px", textAlign: "center" }}>{p.stato}</div>
             </div>
           ))}
         </div>
-      </div>
+      )}
 
-      <div style={{ padding: "10px 30px 40px 30px" }}>
-        <h2 style={{ color: "#34d399" }}>📰 Ultime notizie (mercato e società)</h2>
-        {notizie.map((n) => (
-          <a key={n.id} href={n.link} target="_blank" style={{ textDecoration: "none" }}>
-            <div style={{ backgroundColor: "#1e293b", borderRadius: "12px", padding: "16px", marginBottom: "12px" }}>
-              <span style={{ color: "#34d399", fontSize: "12px", fontWeight: "bold" }}>{n.fonte}</span>
-              <h3 style={{ margin: "6px 0", color: "white" }}>{n.titolo}</h3>
+      {scheda === "📅 Calendario" && (
+        <div style={{ padding: "20px 30px 40px 30px" }}>
+          <h2 style={{ color: "#34d399" }}>📅 Calendario prossime partite</h2>
+          {partiteFuture.length === 0 && (
+            <p style={{ color: "#94a3b8" }}>Nessuna partita in programma trovata al momento.</p>
+          )}
+          {partiteFuture.map((p) => (
+            <div key={p.id} style={{ backgroundColor: "#1e293b", borderRadius: "12px", padding: "16px", marginBottom: "12px" }}>
+              <div style={{ color: "#64748b", fontSize: "12px", marginBottom: "8px" }}>{p.lega} · 🕒 {p.data}</div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: "bold", flex: 1 }}>
+                  {p.logoCasa ? <img src={p.logoCasa} alt="" style={{ width: "28px", height: "28px" }} /> : null}
+                  {p.casa}
+                </span>
+                <span style={{ color: "#94a3b8" }}>vs</span>
+                <span style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: "bold", flex: 1, justifyContent: "flex-end" }}>
+                  {p.ospite}
+                  {p.logoOspite ? <img src={p.logoOspite} alt="" style={{ width: "28px", height: "28px" }} /> : null}
+                </span>
+              </div>
             </div>
-          </a>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
+
+      {scheda === "📊 Classifiche" && (
+        <div style={{ padding: "20px 30px 40px 30px" }}>
+          <h2 style={{ color: "#34d399" }}>📊 Classifica</h2>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "12px" }}>
+            {legheClassifica.map((l) => (
+              <button
+                key={l.nome}
+                onClick={() => setLegaClassifica(l.nome)}
+                style={{
+                  padding: "6px 12px", borderRadius: "16px", border: "none", cursor: "pointer", fontSize: "13px", fontWeight: "bold",
+                  backgroundColor: legaClassifica === l.nome ? "#34d399" : "#1e293b",
+                  color: legaClassifica === l.nome ? "#020617" : "white",
+                }}
+              >
+                {l.nome}
+              </button>
+            ))}
+          </div>
+          <div style={{ backgroundColor: "#1e293b", borderRadius: "12px", padding: "10px" }}>
+            {classifica.map((c) => (
+              <div key={c.pos} style={{ display: "flex", alignItems: "center", gap: "10px", padding: "8px 6px", borderBottom: "1px solid #334155" }}>
+                <span style={{ width: "24px", color: "#64748b", fontWeight: "bold" }}>{c.pos}</span>
+                {c.logo ? <img src={c.logo} alt="" style={{ width: "24px", height: "24px" }} /> : null}
+                <span style={{ flex: 1 }}>{c.squadra}</span>
+                <span style={{ fontWeight: "bold", color: "#34d399" }}>{c.punti} pt</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {scheda === "📰 Notizie" && (
+        <div style={{ padding: "20px 30px 40px 30px" }}>
+          <h2 style={{ color: "#34d399" }}>📰 Ultime notizie (mercato e società)</h2>
+          {notizie.map((n) => (
+            <a key={n.id} href={n.link} target="_blank" style={{ textDecoration: "none" }}>
+              <div style={{ backgroundColor: "#1e293b", borderRadius: "12px", padding: "16px", marginBottom: "12px" }}>
+                <span style={{ color: "#34d399", fontSize: "12px", fontWeight: "bold" }}>{n.fonte}</span>
+                <h3 style={{ margin: "6px 0", color: "white" }}>{n.titolo}</h3>
+              </div>
+            </a>
+          ))}
+        </div>
+      )}
 
       <div style={{ backgroundColor: "#020617", padding: "20px", textAlign: "center", color: "#64748b", fontSize: "13px" }}>
         © 2026 CalcioLive · Sito gratuito · Aggiornamento automatico ⚽
