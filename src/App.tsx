@@ -178,7 +178,7 @@ export default function App() {
 
       // Eventi (gol, cartellini, cambi)
       const eventi: any[] = [];
-      const keyEvents = dati.keyEvents || (dati.commentary || []);
+     
       (dati.keyEvents || []).forEach((ev: any) => {
         eventi.push({
           minuto: ev.clock ? ev.clock.displayValue : "",
