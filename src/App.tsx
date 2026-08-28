@@ -176,9 +176,7 @@ export default function App() {
       );
       const dati = await risposta.json();
 
-      // Eventi (gol, cartellini, cambi)
       const eventi: any[] = [];
-     
       (dati.keyEvents || []).forEach((ev: any) => {
         eventi.push({
           minuto: ev.clock ? ev.clock.displayValue : "",
@@ -188,7 +186,6 @@ export default function App() {
         });
       });
 
-      // Formazioni
       const formazioni: any[] = [];
       (dati.rosters || []).forEach((roster: any) => {
         const titolari: string[] = [];
