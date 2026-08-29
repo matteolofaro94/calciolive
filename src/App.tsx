@@ -10,7 +10,7 @@ const notizieRiserva = [
 
 const classificaRiserva = [{ pos: 1, squadra: "Inter", punti: 0, logo: "" }];
 
-const nomiLeghe = ["Tutti", "Serie A", "Premier League", "LaLiga", "Bundesliga", "Ligue 1", "Champions League"];
+const nomiLeghe = ["Tutti", "Serie A", "Premier League", "LaLiga", "Bundesliga", "Ligue 1", "Champions League", "Europa League", "Portogallo", "Olanda", "Brasile", "MLS"];
 
 const legheClassifica = [
   { codice: "ita.1", nome: "Serie A" },
@@ -18,14 +18,32 @@ const legheClassifica = [
   { codice: "esp.1", nome: "LaLiga" },
   { codice: "ger.1", nome: "Bundesliga" },
   { codice: "fra.1", nome: "Ligue 1" },
+  { codice: "por.1", nome: "Portogallo" },
+  { codice: "ned.1", nome: "Olanda" },
+];
+
+const tutteLeLeghe = [
+  { codice: "ita.1", nome: "Serie A" },
+  { codice: "eng.1", nome: "Premier League" },
+  { codice: "esp.1", nome: "LaLiga" },
+  { codice: "ger.1", nome: "Bundesliga" },
+  { codice: "fra.1", nome: "Ligue 1" },
+  { codice: "uefa.champions", nome: "Champions League" },
+  { codice: "uefa.europa", nome: "Europa League" },
+  { codice: "por.1", nome: "Portogallo" },
+  { codice: "ned.1", nome: "Olanda" },
+  { codice: "bra.1", nome: "Brasile" },
+  { codice: "usa.1", nome: "MLS" },
 ];
 
 const leghePerId: any = {
   "Serie A": "ita.1", "Premier League": "eng.1", "LaLiga": "esp.1",
   "Bundesliga": "ger.1", "Ligue 1": "fra.1", "Champions League": "uefa.champions",
+  "Europa League": "uefa.europa", "Portogallo": "por.1", "Olanda": "ned.1",
+  "Brasile": "bra.1", "MLS": "usa.1",
 };
 
-const schede = ["🔴 Live", "📅 Calendario", "📊 Classifiche", "⚽ Marcatori", "📰 Notizie"];
+const schede = ["🔴 Live", "📅 Calendario", "📊 Classifiche", "📰 Notizie"];
 
 function quandoTesto(dataStr: string): string {
   const d = new Date(dataStr);
@@ -71,29 +89,18 @@ export default function App() {
   const [partite, setPartite] = useState(partiteRiserva);
   const [notizie, setNotizie] = useState(notizieRiserva);
   const [classifica, setClassifica] = useState(classificaRiserva);
-  const [marcatori, setMarcatori] = useState<any[]>([]);
-  const [marcatoriStato, setMarcatoriStato] = useState("caricamento");
   const [aggiornato, setAggiornato] = useState(new Date());
   const [filtro, setFiltro] = useState("Tutti");
+  const [ricerca, setRicerca] = useState("");
   const [legaClassifica, setLegaClassifica] = useState("Serie A");
-  const [legaMarcatori, setLegaMarcatori] = useState("Serie A");
   const [scheda, setScheda] = useState("🔴 Live");
   const [partitaAperta, setPartitaAperta] = useState<any>(null);
   const [dettaglio, setDettaglio] = useState<any>(null);
 
   async function prendiDati() {
     try {
-      const leghe = [
-        { codice: "ita.1", nome: "Serie A" },
-        { codice: "eng.1", nome: "Premier League" },
-        { codice: "esp.1", nome: "LaLiga" },
-        { codice: "ger.1", nome: "Bundesliga" },
-        { codice: "fra.1", nome: "Ligue 1" },
-        { codice: "uefa.champions", nome: "Champions League" },
-      ];
       const tutteLePartite: any[] = [];
-
-      for (const lega of leghe) {
+      for (const lega of tutteLeLeghe) {
         try {
           const risposta = await fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/" + lega.codice + "/scoreboard");
           const dati = await risposta.json();
@@ -169,38 +176,6 @@ export default function App() {
     } catch (e) {}
   }
 
-  async function prendiMarcatori() {
-    setMarcatoriStato("caricamento");
-    setMarcatori([]);
-    try {
-      const lega = legheClassifica.find((l) => l.nome === legaMarcatori);
-      if (!lega) return;
-      const risposta = await fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/" + lega.codice + "/standings?level=3");
-      // proviamo l'endpoint leaders
-      const risp2 = await fetch("https://site.web.api.espn.com/apis/site/v2/sports/soccer/" + lega.codice + "/leaders");
-      const dati = await risp2.json();
-      const categorie = dati.leaders || (dati.leaders && dati.leaders.categories) || [];
-      const lista = Array.isArray(categorie) ? categorie : (categorie.categories || []);
-      const catGol = lista.find((c: any) => (c.abbreviation === "G" || c.name === "goals" || (c.displayName || "").toLowerCase().includes("goal")));
-      const righe = catGol && catGol.leaders;
-      if (righe && righe.length > 0) {
-        const nuova = righe.slice(0, 15).map((r: any, i: number) => ({
-          pos: i + 1,
-          nome: r.athlete ? r.athlete.displayName : "",
-          squadra: r.athlete && r.athlete.team ? r.athlete.team.displayName : "",
-          gol: r.value ? Number(r.value) : 0,
-        }));
-        setMarcatori(nuova);
-        setMarcatoriStato("ok");
-      } else {
-        setMarcatoriStato("vuoto");
-      }
-      void risposta;
-    } catch (e) {
-      setMarcatoriStato("vuoto");
-    }
-  }
-
   async function apriDettaglio(partita: any) {
     setPartitaAperta(partita);
     setDettaglio(null);
@@ -240,17 +215,20 @@ export default function App() {
   }, []);
 
   useEffect(() => { prendiClassifica(); }, [legaClassifica]);
-  useEffect(() => { prendiMarcatori(); }, [legaMarcatori]);
 
-  const partiteFiltrate = filtro === "Tutti" ? partite : partite.filter((p) => p.lega === filtro);
-  // LIVE = solo partite di oggi, non in programma
-  const partiteLive = partiteFiltrate.filter((p) => !p.inProgramma && p.oggi);
+  const ricercaAttiva = ricerca.trim() !== "";
+  let partiteFiltrate = filtro === "Tutti" ? partite : partite.filter((p) => p.lega === filtro);
+  if (ricercaAttiva) {
+    const q = ricerca.toLowerCase();
+    partiteFiltrate = partite.filter((p) => p.casa.toLowerCase().includes(q) || p.ospite.toLowerCase().includes(q));
+  }
+  const partiteLive = partiteFiltrate.filter((p) => ricercaAttiva ? !p.inProgramma : (!p.inProgramma && p.oggi));
   const partiteFuture = partiteFiltrate.filter((p) => p.inProgramma);
 
   function CardPartita({ p, cliccabile }: any) {
     return (
       <div onClick={cliccabile ? () => apriDettaglio(p) : undefined}
-        style={{ backgroundColor: "#1e293b", borderRadius: "12px", padding: "14px", marginBottom: "12px", cursor: cliccabile ? "pointer" : "default" }}>
+        style={{ background: "linear-gradient(135deg, #1e293b, #172033)", borderRadius: "14px", padding: "14px", marginBottom: "12px", cursor: cliccabile ? "pointer" : "default", border: "1px solid #263449" }}>
         <div style={{ color: "#64748b", fontSize: "12px", marginBottom: "8px" }}>{p.lega}{p.inProgramma ? " · 🕒 " + p.data : ""}</div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
           <span style={{ display: "flex", alignItems: "center", gap: "6px", fontWeight: "bold", flex: 1, minWidth: 0 }}>
@@ -271,8 +249,8 @@ export default function App() {
   }
 
   return (
-    <div style={{ fontFamily: "Arial", backgroundColor: "#0f172a", minHeight: "100vh", color: "white" }}>
-      <div style={{ backgroundColor: "#020617", padding: "16px 20px", display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+    <div style={{ fontFamily: "Arial", background: "linear-gradient(180deg, #0f172a, #0b1220)", minHeight: "100vh", color: "white" }}>
+      <div style={{ backgroundColor: "#020617", padding: "16px 20px", display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap", boxShadow: "0 2px 10px rgba(0,0,0,0.4)" }}>
         <img src="/mylogo.png" alt="Logo" style={{ height: "38px" }} />
         <span style={{ fontSize: "20px", fontWeight: "bold" }}>Calcio<span style={{ color: "#34d399" }}>Live</span></span>
         <span style={{ marginLeft: "auto", backgroundColor: "#16a34a", color: "white", padding: "4px 10px", borderRadius: "20px", fontSize: "11px", fontWeight: "bold" }}>
@@ -283,18 +261,26 @@ export default function App() {
       <div style={{ padding: "16px 20px" }}>
         <h1 style={{ marginBottom: "4px", fontSize: "24px" }}>Tutto il calcio, sempre aggiornato</h1>
         <p style={{ color: "#94a3b8", marginTop: 0, fontSize: "14px" }}>Dati veri, aggiornati ogni 30 secondi</p>
+        <input
+          value={ricerca}
+          onChange={(e) => setRicerca(e.target.value)}
+          placeholder="🔍 Cerca una squadra (in tutti i campionati)..."
+          style={{ marginTop: "12px", width: "100%", maxWidth: "400px", padding: "10px 14px", borderRadius: "20px", border: "1px solid #334155", backgroundColor: "#1e293b", color: "white", fontSize: "14px", boxSizing: "border-box" }}
+        />
       </div>
 
-      <div style={{ padding: "0 12px", display: "flex", flexWrap: "wrap", gap: "4px", borderBottom: "1px solid #1e293b" }}>
-        {schede.map((s) => (
-          <button key={s} onClick={() => setScheda(s)}
-            style={{ padding: "10px 12px", border: "none", cursor: "pointer", fontWeight: "bold", fontSize: "14px", backgroundColor: "transparent", color: scheda === s ? "#34d399" : "#94a3b8", borderBottom: scheda === s ? "3px solid #34d399" : "3px solid transparent" }}>
-            {s}
-          </button>
-        ))}
-      </div>
+      {!ricercaAttiva && (
+        <div style={{ padding: "0 12px", display: "flex", flexWrap: "wrap", gap: "4px", borderBottom: "1px solid #1e293b" }}>
+          {schede.map((s) => (
+            <button key={s} onClick={() => setScheda(s)}
+              style={{ padding: "10px 12px", border: "none", cursor: "pointer", fontWeight: "bold", fontSize: "14px", backgroundColor: "transparent", color: scheda === s ? "#34d399" : "#94a3b8", borderBottom: scheda === s ? "3px solid #34d399" : "3px solid transparent" }}>
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
 
-      {(scheda === "🔴 Live" || scheda === "📅 Calendario") && (
+      {(!ricercaAttiva && (scheda === "🔴 Live" || scheda === "📅 Calendario")) && (
         <div style={{ padding: "16px 16px 0 16px", display: "flex", flexWrap: "wrap", gap: "6px" }}>
           {nomiLeghe.map((nome) => (
             <button key={nome} onClick={() => setFiltro(nome)}
@@ -305,23 +291,36 @@ export default function App() {
         </div>
       )}
 
-      {scheda === "🔴 Live" && (
+      {ricercaAttiva && (
         <div style={{ padding: "16px" }}>
-          <h2 style={{ color: "#34d399" }}>🔴 Partite di oggi</h2>
-          {partiteLive.length === 0 && <p style={{ color: "#94a3b8" }}>Nessuna partita in diretta o giocata oggi per questo campionato.</p>}
+          <h2 style={{ color: "#34d399" }}>🔍 Risultati per "{ricerca}"</h2>
+          {partiteLive.length === 0 && partiteFuture.length === 0 && (
+            <p style={{ color: "#94a3b8" }}>Nessuna partita trovata per questa squadra tra quelle di oggi e in programma. Prova con un'altra squadra o controlla più tardi.</p>
+          )}
+          {partiteLive.length > 0 && <h3 style={{ color: "#94a3b8", fontSize: "14px" }}>Risultati</h3>}
           {partiteLive.map((p) => <CardPartita key={p.id} p={p} cliccabile={true} />)}
-        </div>
-      )}
-
-      {scheda === "📅 Calendario" && (
-        <div style={{ padding: "16px" }}>
-          <h2 style={{ color: "#34d399" }}>📅 Calendario prossime partite</h2>
-          {partiteFuture.length === 0 && <p style={{ color: "#94a3b8" }}>Nessuna partita in programma trovata al momento.</p>}
+          {partiteFuture.length > 0 && <h3 style={{ color: "#94a3b8", fontSize: "14px" }}>Prossime partite</h3>}
           {partiteFuture.map((p) => <CardPartita key={p.id} p={p} cliccabile={false} />)}
         </div>
       )}
 
-      {scheda === "📊 Classifiche" && (
+      {!ricercaAttiva && scheda === "🔴 Live" && (
+        <div style={{ padding: "16px" }}>
+          <h2 style={{ color: "#34d399" }}>🔴 Partite di oggi</h2>
+          {partiteLive.length === 0 && <p style={{ color: "#94a3b8" }}>Nessuna partita in diretta o giocata oggi.</p>}
+          {partiteLive.map((p) => <CardPartita key={p.id} p={p} cliccabile={true} />)}
+        </div>
+      )}
+
+      {!ricercaAttiva && scheda === "📅 Calendario" && (
+        <div style={{ padding: "16px" }}>
+          <h2 style={{ color: "#34d399" }}>📅 Calendario prossime partite</h2>
+          {partiteFuture.length === 0 && <p style={{ color: "#94a3b8" }}>Nessuna partita in programma trovata.</p>}
+          {partiteFuture.map((p) => <CardPartita key={p.id} p={p} cliccabile={false} />)}
+        </div>
+      )}
+
+      {!ricercaAttiva && scheda === "📊 Classifiche" && (
         <div style={{ padding: "16px" }}>
           <h2 style={{ color: "#34d399" }}>📊 Classifica</h2>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "12px" }}>
@@ -335,7 +334,7 @@ export default function App() {
           <div style={{ backgroundColor: "#1e293b", borderRadius: "12px", padding: "10px" }}>
             {classifica.map((c) => (
               <div key={c.pos} style={{ display: "flex", alignItems: "center", gap: "10px", padding: "8px 6px", borderBottom: "1px solid #334155" }}>
-                <span style={{ width: "24px", color: "#64748b", fontWeight: "bold" }}>{c.pos}</span>
+                <span style={{ width: "24px", color: c.pos <= 4 ? "#34d399" : "#64748b", fontWeight: "bold" }}>{c.pos}</span>
                 {c.logo ? <img src={c.logo} alt="" style={{ width: "24px", height: "24px" }} /> : null}
                 <span style={{ flex: 1 }}>{c.squadra}</span>
                 <span style={{ fontWeight: "bold", color: "#34d399" }}>{c.punti} pt</span>
@@ -345,32 +344,7 @@ export default function App() {
         </div>
       )}
 
-      {scheda === "⚽ Marcatori" && (
-        <div style={{ padding: "16px" }}>
-          <h2 style={{ color: "#34d399" }}>⚽ Migliori marcatori</h2>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "12px" }}>
-            {legheClassifica.map((l) => (
-              <button key={l.nome} onClick={() => setLegaMarcatori(l.nome)}
-                style={{ padding: "6px 10px", borderRadius: "16px", border: "none", cursor: "pointer", fontSize: "12px", fontWeight: "bold", backgroundColor: legaMarcatori === l.nome ? "#34d399" : "#1e293b", color: legaMarcatori === l.nome ? "#020617" : "white" }}>
-                {l.nome}
-              </button>
-            ))}
-          </div>
-          <div style={{ backgroundColor: "#1e293b", borderRadius: "12px", padding: "10px" }}>
-            {marcatoriStato === "caricamento" && <p style={{ color: "#94a3b8", padding: "6px" }}>Caricamento marcatori...</p>}
-            {marcatoriStato === "vuoto" && <p style={{ color: "#94a3b8", padding: "6px" }}>Classifica marcatori non disponibile per questo campionato al momento.</p>}
-            {marcatoriStato === "ok" && marcatori.map((m) => (
-              <div key={m.pos} style={{ display: "flex", alignItems: "center", gap: "10px", padding: "8px 6px", borderBottom: "1px solid #334155" }}>
-                <span style={{ width: "24px", color: "#64748b", fontWeight: "bold" }}>{m.pos}</span>
-                <span style={{ flex: 1 }}>{m.nome} <span style={{ color: "#64748b", fontSize: "12px" }}>{m.squadra}</span></span>
-                <span style={{ fontWeight: "bold", color: "#34d399" }}>{m.gol} ⚽</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {scheda === "📰 Notizie" && (
+      {!ricercaAttiva && scheda === "📰 Notizie" && (
         <div style={{ padding: "16px" }}>
           <h2 style={{ color: "#34d399" }}>📰 Ultime notizie dai giornali italiani</h2>
           {notizie.map((n) => (
@@ -401,7 +375,7 @@ export default function App() {
             {dettaglio && (
               <>
                 <h3 style={{ color: "#34d399", marginTop: "20px" }}>Eventi (gol, cartellini, cambi)</h3>
-                {dettaglio.eventi.length === 0 && <p style={{ color: "#94a3b8" }}>Nessun evento disponibile per questa partita.</p>}
+                {dettaglio.eventi.length === 0 && <p style={{ color: "#94a3b8" }}>Nessun evento disponibile.</p>}
                 {dettaglio.eventi.map((ev: any, i: number) => (
                   <div key={i} style={{ display: "flex", gap: "10px", padding: "6px 0", borderBottom: "1px solid #1e293b", fontSize: "14px" }}>
                     <span style={{ color: "#64748b", width: "40px" }}>{ev.minuto}</span>
@@ -410,7 +384,7 @@ export default function App() {
                   </div>
                 ))}
                 <h3 style={{ color: "#34d399", marginTop: "20px" }}>👥 Formazioni</h3>
-                {dettaglio.formazioni.length === 0 && <p style={{ color: "#94a3b8" }}>Formazioni non ancora disponibili per questa partita.</p>}
+                {dettaglio.formazioni.length === 0 && <p style={{ color: "#94a3b8" }}>Formazioni non disponibili.</p>}
                 {dettaglio.formazioni.map((f: any, i: number) => (
                   <div key={i} style={{ marginBottom: "16px" }}>
                     <p style={{ fontWeight: "bold", color: "white" }}>{f.squadra}</p>
