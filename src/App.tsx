@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 const partiteRiserva = [
-  { id: "r1", casa: "Inter", ospite: "Napoli", golCasa: 2, golOspite: 1, stato: "LIVE", lega: "Serie A", inProgramma: false, data: "", logoCasa: "", logoOspite: "" },
+  { id: "r1", casa: "Inter", ospite: "Napoli", golCasa: 2, golOspite: 1, stato: "LIVE", lega: "Serie A", inProgramma: false, data: "", oggi: true, logoCasa: "", logoOspite: "" },
 ];
 
 const notizieRiserva = [
@@ -9,7 +9,6 @@ const notizieRiserva = [
 ];
 
 const classificaRiserva = [{ pos: 1, squadra: "Inter", punti: 0, logo: "" }];
-const marcatoriRiserva = [{ pos: 1, nome: "In caricamento...", squadra: "", gol: 0 }];
 
 const nomiLeghe = ["Tutti", "Serie A", "Premier League", "LaLiga", "Bundesliga", "Ligue 1", "Champions League"];
 
@@ -40,6 +39,13 @@ function quandoTesto(dataStr: string): string {
   return Math.floor(ore / 24) + " giorni fa";
 }
 
+function eOggi(dataStr: string): boolean {
+  const d = new Date(dataStr);
+  if (isNaN(d.getTime())) return false;
+  const oggi = new Date();
+  return d.getFullYear() === oggi.getFullYear() && d.getMonth() === oggi.getMonth() && d.getDate() === oggi.getDate();
+}
+
 function traduciEvento(tipo: string): string {
   const t = (tipo || "").toLowerCase();
   if (t.includes("goal") || t.includes("gol")) return "⚽ Gol";
@@ -47,6 +53,9 @@ function traduciEvento(tipo: string): string {
   if (t.includes("red")) return "🟥 Espulsione";
   if (t.includes("substitution") || t.includes("sub")) return "🔄 Sostituzione";
   if (t.includes("penalty")) return "⚽ Rigore";
+  if (t.includes("foul")) return "⚠️ Fallo";
+  if (t.includes("corner")) return "🚩 Corner";
+  if (t.includes("offside")) return "🚫 Fuorigioco";
   return tipo || "Evento";
 }
 
@@ -62,7 +71,8 @@ export default function App() {
   const [partite, setPartite] = useState(partiteRiserva);
   const [notizie, setNotizie] = useState(notizieRiserva);
   const [classifica, setClassifica] = useState(classificaRiserva);
-  const [marcatori, setMarcatori] = useState(marcatoriRiserva);
+  const [marcatori, setMarcatori] = useState<any[]>([]);
+  const [marcatoriStato, setMarcatoriStato] = useState("caricamento");
   const [aggiornato, setAggiornato] = useState(new Date());
   const [filtro, setFiltro] = useState("Tutti");
   const [legaClassifica, setLegaClassifica] = useState("Serie A");
@@ -106,6 +116,7 @@ export default function App() {
               lega: lega.nome,
               inProgramma: inProgramma,
               data: dataPartita,
+              oggi: eOggi(evento.date),
               logoCasa: casa.team.logo || "",
               logoOspite: ospite.team.logo || "",
             });
@@ -159,23 +170,35 @@ export default function App() {
   }
 
   async function prendiMarcatori() {
+    setMarcatoriStato("caricamento");
+    setMarcatori([]);
     try {
       const lega = legheClassifica.find((l) => l.nome === legaMarcatori);
       if (!lega) return;
-      const risposta = await fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/" + lega.codice + "/leaders");
-      const dati = await risposta.json();
-      const categorie = dati.leaders && dati.leaders.categories;
-      const catGol = categorie && categorie.find((c: any) => c.name === "goals" || c.name === "totalGoals" || (c.displayName || "").toLowerCase().includes("goal"));
+      const risposta = await fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/" + lega.codice + "/standings?level=3");
+      // proviamo l'endpoint leaders
+      const risp2 = await fetch("https://site.web.api.espn.com/apis/site/v2/sports/soccer/" + lega.codice + "/leaders");
+      const dati = await risp2.json();
+      const categorie = dati.leaders || (dati.leaders && dati.leaders.categories) || [];
+      const lista = Array.isArray(categorie) ? categorie : (categorie.categories || []);
+      const catGol = lista.find((c: any) => (c.abbreviation === "G" || c.name === "goals" || (c.displayName || "").toLowerCase().includes("goal")));
       const righe = catGol && catGol.leaders;
-      if (!righe) return;
-      const nuova = righe.slice(0, 15).map((r: any, i: number) => ({
-        pos: i + 1,
-        nome: r.athlete ? r.athlete.displayName : "",
-        squadra: r.team ? r.team.displayName : "",
-        gol: r.value ? Number(r.value) : 0,
-      }));
-      if (nuova.length > 0) setMarcatori(nuova);
-    } catch (e) {}
+      if (righe && righe.length > 0) {
+        const nuova = righe.slice(0, 15).map((r: any, i: number) => ({
+          pos: i + 1,
+          nome: r.athlete ? r.athlete.displayName : "",
+          squadra: r.athlete && r.athlete.team ? r.athlete.team.displayName : "",
+          gol: r.value ? Number(r.value) : 0,
+        }));
+        setMarcatori(nuova);
+        setMarcatoriStato("ok");
+      } else {
+        setMarcatoriStato("vuoto");
+      }
+      void risposta;
+    } catch (e) {
+      setMarcatoriStato("vuoto");
+    }
   }
 
   async function apriDettaglio(partita: any) {
@@ -220,7 +243,8 @@ export default function App() {
   useEffect(() => { prendiMarcatori(); }, [legaMarcatori]);
 
   const partiteFiltrate = filtro === "Tutti" ? partite : partite.filter((p) => p.lega === filtro);
-  const partiteLive = partiteFiltrate.filter((p) => !p.inProgramma);
+  // LIVE = solo partite di oggi, non in programma
+  const partiteLive = partiteFiltrate.filter((p) => !p.inProgramma && p.oggi);
   const partiteFuture = partiteFiltrate.filter((p) => p.inProgramma);
 
   function CardPartita({ p, cliccabile }: any) {
@@ -283,8 +307,8 @@ export default function App() {
 
       {scheda === "🔴 Live" && (
         <div style={{ padding: "16px" }}>
-          <h2 style={{ color: "#34d399" }}>🔴 Risultati in diretta</h2>
-          {partiteLive.length === 0 && <p style={{ color: "#94a3b8" }}>Nessun risultato per questo campionato al momento.</p>}
+          <h2 style={{ color: "#34d399" }}>🔴 Partite di oggi</h2>
+          {partiteLive.length === 0 && <p style={{ color: "#94a3b8" }}>Nessuna partita in diretta o giocata oggi per questo campionato.</p>}
           {partiteLive.map((p) => <CardPartita key={p.id} p={p} cliccabile={true} />)}
         </div>
       )}
@@ -333,7 +357,9 @@ export default function App() {
             ))}
           </div>
           <div style={{ backgroundColor: "#1e293b", borderRadius: "12px", padding: "10px" }}>
-            {marcatori.map((m) => (
+            {marcatoriStato === "caricamento" && <p style={{ color: "#94a3b8", padding: "6px" }}>Caricamento marcatori...</p>}
+            {marcatoriStato === "vuoto" && <p style={{ color: "#94a3b8", padding: "6px" }}>Classifica marcatori non disponibile per questo campionato al momento.</p>}
+            {marcatoriStato === "ok" && marcatori.map((m) => (
               <div key={m.pos} style={{ display: "flex", alignItems: "center", gap: "10px", padding: "8px 6px", borderBottom: "1px solid #334155" }}>
                 <span style={{ width: "24px", color: "#64748b", fontWeight: "bold" }}>{m.pos}</span>
                 <span style={{ flex: 1 }}>{m.nome} <span style={{ color: "#64748b", fontSize: "12px" }}>{m.squadra}</span></span>
